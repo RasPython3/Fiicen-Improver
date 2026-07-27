@@ -808,7 +808,16 @@ async function onLoaded() { // first load or nextjs's router
                     nextSibEl.insertAdjacentElement("beforebegin", banned);
                 }
             }
-        })
+        });
+
+        // Call IntersectionObserver.observe
+        if (headerObs) {
+            headerObs.disconnect();
+            let tabsHeader = document.querySelector("div:where(:has(> div:first-child), :has(> div:first-child + div > button)):has(> div + header + main:last-child) > div:first-child + header.md\\:sticky:has(+ main)");
+            if (tabsHeader) {
+                headerObs.observe(tabsHeader);
+            }
+        }
     } else if (location.pathname.startsWith("/home") || location.pathname.startsWith("/explore/") || location.pathname.startsWith("/search/") || location.pathname.startsWith("/tag/") || location.pathname.startsWith("/circle/")) {
         if (location.pathname.startsWith("/circle/")) {
             for (let circleElement of document.querySelectorAll(
@@ -2574,3 +2583,19 @@ var observer = new MutationObserver((records, obs)=>{
 });
 
 observer.observe(document.body, {subtree:true, childList:true});
+
+// IntersectionObserver for browsers which do not support scroll-state query
+
+var headerObs;
+if (!CSS.supports("(container-type: scroll-state) and (scroll-marker-group: before)")) {
+    headerObs = new IntersectionObserver((records)=>{
+        let globalContainer = document.querySelector("body:has(header.md\\:sticky + main) > .md\\:flex.md\\:min-h-screen");
+        if (globalContainer) {
+            globalContainer.style.setProperty(
+                "--header-padding-bottom",
+                !records[0].isIntersecting && records[0].boundingClientRect.y < records[0].rootBounds.y
+                ? "calc(1lh + 1.25rem)" : ""
+            );
+        }
+    }, {threshold: 1, rootMargin: "-1px 0px 0px 0px"})
+}
