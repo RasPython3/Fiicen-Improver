@@ -67,20 +67,23 @@
       input[type="checkbox"]:disabled::after {
         background-color: #ffffff80;
       }
+      select:disabled {
+        background-color: #7f7f7fcf;
+      }
     </style>
   </head>
   <body>
     <section>
       <label for="datasaver">データセーバー</label>
-      <input name="datasaver" type="checkbox">
+      <input name="datasaver" type="checkbox" disabled>
     </section>
     <section>
-      <label for="asyncNotification">リアルタイム通知</label>
+      <label for="asyncNotification">デバイス通知</label>
       <input name="asyncNotification" type="checkbox">
     </section>
     <section>
       <label for="defaultHome">デフォルトホーム</label>
-      <select name="defaultHome">
+      <select name="defaultHome" disabled>
         <option value="/home">おすすめ</option>
         <option value="/home/following">フォロー中</option>
       </select>

@@ -1766,9 +1766,9 @@ function modifySettings() {
         } = createModal("Fiicen Improver の設定", ()=>{history.pushState({}, '', location.pathname);});
 
         for (let item of [
-            {name: "datasaver", text: "データセーバー"},
-            {name: "asyncNotification", text: "リアルタイム通知"},
-            {name: "defaultHome", text: "デフォルトホーム"},
+            {name: "datasaver", text: "データセーバー", disabled: true},
+            {name: "asyncNotification", text: "デバイス通知"},
+            {name: "defaultHome", text: "デフォルトホーム", disabled: true},
             {name: "debug", text: "デバッグモード"}
         ]) {
             settingBody.append(
@@ -1784,6 +1784,10 @@ function modifySettings() {
             settingBody.lastChild.firstChild.setAttribute("for", item.name);
 
             settingBody.lastChild.lastChild.setAttribute("name", item.name);
+
+            if (item.disabled) {
+                settingBody.lastChild.lastChild.disabled = true;
+            }
 
             if (item.name != "defaultHome") {
                 settingBody.lastChild.lastChild.setAttribute("type", "checkbox");

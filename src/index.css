@@ -639,6 +639,10 @@ main.grid > div.overflow-hidden:has(> header:first-child + div:last-child > ul:f
     box-sizing: border-box;
 }
 
+._fiicen_improver_settings section > select:disabled {
+    background-color: #7f7f7fcf;
+}
+
 ._fiicen_improver_settings section > input[type="checkbox"], input.fiicen-improver-checkbox[type="checkbox"] {
     display: inline-flex;
     appearance: unset;
