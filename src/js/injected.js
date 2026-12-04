@@ -2298,26 +2298,7 @@ window.fetch = async (...args)=>{
                         ? data["1"].data.json.results : undefined);
                 if (results != undefined && results.length > 0) {
                     if (results[0].account_name != undefined) {
-                        results.forEach((user)=>{
-                            if (user.badge == null) {
-                                if (user.account_name == developer_account) {
-                                    user.badge = {
-                                        type: "extension-developer",
-                                        image: badgeURLs.developer
-                                    };
-                                } else if (testers.includes(user.account_name)) {
-                                    user.badge = {
-                                        type: "extension-tester",
-                                        image: badgeURLs.tester
-                                    };
-                                } else if (user.account_name == username) {
-                                    user.badge = {
-                                        type: "extension-user",
-                                        image: badgeURLs.user
-                                    };
-                                }
-                            }
-                        });
+                        results.forEach(modifyUser);
                     } else if (results[0].unread_messages_count != undefined) {
                         results.forEach((entry)=>{
                             if (entry.direct_user != null && entry.badge == null) {
@@ -2345,6 +2326,13 @@ window.fetch = async (...args)=>{
                     } else if (results[0].author != undefined) {
                         results.forEach(modifyCircle);
                     }
+                } else if (data["1"].data.account_name != undefined) {
+                    modifyUser(data["1"].data);
+                } else if (data["1"].data.circle != undefined) {
+                    if (data["1"].data.ancestors != undefined) {
+                        data["1"].data.ancestors.results.forEach(modifyCircle);
+                    }
+                    modifyCircle(data["1"].data.circle);
                 } else {
                     modifyCircle(data["1"].data);
                 }
