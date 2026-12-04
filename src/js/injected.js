@@ -1952,7 +1952,289 @@ window.addEventListener("dragenter", (e)=>{
 // Hack fetch(...)
 
 function parseResponseJSON(text) {
-    
+    let parsed = text
+        .matchAll(/^([0-9a-f]+):([I]?)(.*)$/mg)
+        .reduce((result, m)=>{
+            result.keys.push(m[1]);
+            result[m[1]] = {
+                I: m[2] == "I",
+                text: m[3],
+                tokens: [],
+                tree: {depth: 0, value: undefined}
+            };
+            return result;
+        }, {keys: []}
+    );
+
+    const treeToObject = (tr)=>{
+        switch (tr.type) {
+            case "value":
+                return tr.value;
+
+            case "object":
+                return Object.fromEntries(tr.value.map((pair)=>[pair[0], treeToObject(pair[1])]));
+
+            case "array":
+                return tr.value.map((pair)=>treeToObject(pair[1]));
+
+            default:
+                throw "invalid tree element";
+        }
+    };
+
+    for (let datakey in parsed.keys) {
+        let data = parsed[datakey];
+
+        /* tokenize */
+        for (let i = 0; i < data.text.length;) {
+            switch (data.text[i]) {
+                case "{":
+                case "}":
+                case "[":
+                case "]":
+                case ",":
+                case ":":
+                    data.tokens.push({
+                        kind: data.text[i]
+                    });
+                    i++;
+                    break;
+
+                case '"':
+                    {
+                        let offset = 1;
+                        for (let esc = false; i + offset < data.text.length; offset++) {
+                            if (esc) {
+                                esc = false;
+                                continue;
+                            } else if (data.text[i + offset] == '\\') {
+                                esc = true;
+                            }
+                            if (!esc && data.text[i + offset] === '"') {
+                                offset++;
+                                break;
+                            }
+                        }
+                        if (i + offset >= data.text.length) {
+                            throw "reached eof while looking for end of string";
+                        }
+                        let token = {
+                            kind: "string",
+                            value: JSON.parse(data.text.slice(i, i+offset))
+                        };
+                        data.tokens.push(token);
+                        i += offset;
+                        break;
+                    }
+                case "0":
+                case "1":
+                case "2":
+                case "3":
+                case "4":
+                case "5":
+                case "6":
+                case "7":
+                case "8":
+                case "9":
+                case "-":
+                    {
+                        let offset = 0;
+                        let decpoint = false;
+                        for (; i + offset < data.text.length; offset++) {
+                            if (offset > 0 && data.text[i + offset] === "-") {
+                                throw "negative sign found in non-first position";
+                            } else if (data.text[i + offset] === ".") {
+                                if (!decpoint) {
+                                    decpoint = true;
+                                } else {
+                                    throw "found multiple decimal points";
+                                }
+                            } else if (!"0123456789".includes(data.text[i + offset])) {
+                                break;
+                            }
+                        }
+                        let token = {
+                            kind: "numeric",
+                            value: data.text.slice(i, i + offset)
+                        };
+                        if (!/^-?[0-9]+(?:[.][0-9]+)?$/.test(token.value)) {
+                            throw "invalid numeric";
+                        } else {
+                            token.value = JSON.parse(token.value);
+                        }
+                        data.tokens.push(token);
+                        i += offset;
+                        break;
+                    }
+
+                default:
+                    {
+                        let rest = data.text.slice(i, i+5);
+                        if (rest.length === 0) {
+                            break;
+                        }
+
+                        if (rest.startsWith("true")) {
+                            data.tokens.push({
+                                kind: "boolean",
+                                value: true
+                            });
+                            i += 4;
+                        } else if (rest.startsWith("false")) {
+                            data.tokens.push({
+                                kind: "boolean",
+                                value: false
+                            });
+                            i += 5;
+                        } else if (rest.startsWith("null")) {
+                            data.tokens.push({
+                                kind: "null",
+                                value: null
+                            });
+                            i += 4;
+                        } else if (/s/.test(rest[0])) {
+                            i++;
+                        } else {
+                            throw `unexpected character '${rest[0]}' at index ${i} of id ${datakey}`;
+                        }
+                    }
+            }
+        }
+
+        /* parser (make tree) */
+        let rules = {
+            "object": {
+                kind: "object",
+                syntax: [["string"], [":"], "single", [",", "}"]],
+                level: 0,
+                count: 0,
+                warp: (self, token)=>self.count === 0 && token.kind === "}" ? 3 : self.level
+            },
+            "array": {
+                kind: "array",
+                syntax: ["nothing", "single", [",", "]"]],
+                level: 0,
+                count: 0,
+                warp: (self, token)=>self.count === 0 && token.kind === "]" ? 2 : self.level
+            },
+            "single": {
+                kind: "single",
+                syntax: [["{", "[", "string", "numeric", "boolean", "null"]],
+                level: 0,
+                count: 0
+            },
+            "nothing": {
+                kind: "nothing",
+                syntax: [],
+                data: undefined,
+                level: 0,
+                count: 0
+            }
+        };
+
+        let eaters = [rules.single,];
+        let tokens = data.tokens;
+
+        while (tokens.length > 0 && eaters.length > 0) {
+            let eater = eaters[eaters.length - 1];
+
+            if (eater.warp !== undefined) {
+                eater.level = eater.warp(eater, tokens[0]);
+            }
+
+            if (typeof eater.syntax[eater.level] === "string" && tokens[0].kind !== null) {
+                /* another rule embedded */
+                let new_eater = {...rules[eater.syntax[eater.level]]};
+                if (new_eater.kind === "object" || new_eater.kind === "array") {
+                    new_eater.data = {type: new_eater.kind, value: []};
+                    if (eater.kind === "object" || eater.kind == "array") {
+                        eater.data.value[eater.data.value.length-1][1] = new_eater.data;
+                    }
+                }
+                eaters.push(new_eater);
+                continue;
+            }
+
+            let token = tokens.shift();
+
+            if (token.kind !== null && eater.syntax.length > eater.level && typeof eater.syntax[eater.level] !== "string" && !eater.syntax[eater.level].includes(token.kind)) {
+                throw `expected ${eater.syntax[eater.level].join(", ")}, but got ${token.kind}`;
+            }
+
+            switch (eater.kind) {
+                case "object":
+                    if (eater.level == 0) {
+                        eater.data.value.push([token.value, undefined]);
+                    } else if (eater.level == 2) {
+                        eater.data.value[eater.data.value.length-1][1] = token.value;
+                    } else if (eater.level == 3 && token.kind === ",") {
+                        eater.level = -1;
+                    }
+                    break;
+                case "array":
+                    if (eater.level == 0) {
+                        eater.data.value.push([eater.data.value.length, undefined]);
+                    } else if (eater.level == 1) {
+                        eater.data.value[eater.data.value.length-1][1] = token.value;
+                    } else if (eater.level == 2 && token.kind === ",") {
+                        eater.level = -1;
+                    }
+                    break;
+                case "single":
+                    switch (token.kind) {
+                        case "{":
+                            eaters.splice(-1, 1, {...rules.object, data: {type: "object", value: []}});
+                            break;
+                        case "[":
+                            eaters.splice(-1, 1, {...rules.array, data: {type: "array", value: []}});
+                            break;
+                        case "string":
+                            if (/^\$\d:.*$/.test(token.value)) {
+                                let keys = token.value.slice(1).split(":");
+                                try {
+                                    let target = parsed[keys[0]].tree;
+                                    for (let key of keys.slice(1)) {
+                                        target = target.value.find((pair)=>pair[0].toString() === key)[1];
+                                    }
+                                    eater.data = target;
+                                    break;
+                                } catch {
+                                    console.warn("reference not found:", token.value);
+                                }
+                            }
+                        default:
+                            eater.data = {type: "value", value: token.value};
+                    }
+                    if (eaters.length > 1 && (eaters[eaters.length-2].kind === "object" || eaters[eaters.length-2].kind === "array")) {
+                        let prev_eater = eaters[eaters.length-2];
+                        prev_eater.data.value[prev_eater.data.value.length-1][1] = eaters[eaters.length-1].data;
+                    }
+                    if (eaters.length == 1) {
+                        data.tree = eaters[0].data;
+                    }
+                    break;
+
+                case "nothing":
+                    tokens.splice(0, 0, token);
+                    break;
+
+                default:
+                    throw "invalid eater";
+            }
+
+            if (eater === eaters[eaters.length-1]) {
+                eater.level++;
+                if (eater.level >= eater.syntax.length) {
+                    tokens.splice(0, 0, {kind: null, value: eater.data});
+                    eaters.pop();
+                }
+            }
+        }
+
+        data.data = treeToObject(data.tree);
+    }
+
+    return parsed;
 }
 
 window.fetch = async (...args)=>{
@@ -2000,16 +2282,7 @@ window.fetch = async (...args)=>{
         {
             let text = await result.text();
             try {
-                let data = text
-                    .matchAll(/^([0-9a-f]+):([I]?)(.*)$/mg)
-                    .reduce((data, m)=>{
-                        data.keys.push(m[1]);
-                        data[m[1]] = {
-                            I: m[2] == "I",
-                            data: JSON.parse(m[3])
-                        };
-                        return data;
-                    }, {keys: []});
+                let data = parseResponseJSON(text)
                 let results = data["1"].data.results != undefined
                     ? data["1"].data.results
                     : (
@@ -2100,13 +2373,7 @@ window.fetch = async (...args)=>{
             } else if (args[0].pathname.match(/^\/message\/[^/]+$/)) {
                 let text = await result.text();
                 try {
-                    let data = text
-                        .matchAll(/^([0-9a-f]+):(.*)$/mg)
-                        .reduce((data, m)=>{
-                            data.keys.push(m[1]);
-                            data[m[1]]={"I": m[2].startsWith("I[") ? true : false, "data":JSON.parse(m[2].startsWith("I[") ? m[2].slice(1) : m[2])};
-                            return data;
-                        }, {keys: []});
+                    let data = parseResponseJSON(text);
                     return new Response(
                         data.keys.reduce((body, key)=>body+key+":"+(data[key].I ? "I" : "")+JSON.stringify(data[key].data)+"\n", ""),
                         result
