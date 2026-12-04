@@ -333,9 +333,9 @@ function modifyUser(userData) {
 var __timer_id;
 
 function redrawCircles() {
-    let circleParent = document.querySelector(":where(div:where(div:first-child, div:first-child + div) + header + main > div > div > div:first-child, main:not(:nth-child(3)) > div > div.flex-col, main:not(:nth-child(3)) > div > div > div.flex-col, header + div.flex > div.mt-10 > div:last-child > div.flex):has(> div > div.relative):not(:has(> div.aspect-square))");
+    let circleParent = document.querySelector(":where(div:where(div:first-child, div:first-child + div) + header + main > div > div:first-child.flex, main:not(:nth-child(3)) > div > div.flex-col, main:not(:nth-child(3)) > div > div > div.flex-col, header + div.flex > div.mt-10 > div:last-child > div.flex):has(> div > div > div.card-surface.relative):not(:has(> div.aspect-square))");
     if (circleParent) {
-        let updater = circleParent[Object.keys(circleParent).filter(key=>key.startsWith("__reactProps"))[0]].children.props.value;
+        let updater = circleParent[Object.keys(circleParent).filter(key=>key.startsWith("__reactProps"))[0]].children.props.removeCircle;
         updater(null);
     }
 }
@@ -832,7 +832,7 @@ async function onLoaded() { // first load or nextjs's router
                         circleElement.lastChild.querySelector("div:first-child > div > a.group").append(badge);
                     }
                 }
-                circleElement.querySelectorAll("&> div:not(.relative) > div:not(.flex):nth-child(2) > div.mt-1.whitespace-pre-wrap.break-all > span > a, &> div.relative > div > div.base-border > div.mt-1.whitespace-pre-wrap.break-all > span > a")
+                circleElement.querySelectorAll("&> div:not(.relative) > div:not(.flex):nth-child(2) > div.ui-user-text > a, &> div.card-surface.relative > div > div.base-border > div.ui-user-text > a")
                     .forEach(handleEmbedAnchor);
             }
         }
@@ -1069,10 +1069,10 @@ async function modifyFieldLayout(data) {
     return data;
 }
 
-function addQuoteButton(popupWindow, data) {
-    if (popupWindow && data && popupWindow.querySelector("& > div:first-child > button.quote") == undefined) {
+function addQuoteButton(parent, data) {
+    if (parent && data && parent.querySelector("& > button.quote") == undefined) {
         let shareBtn = document.createElement("button");
-        shareBtn.className = "quote base-bg-hover flex w-full gap-4 px-4 py-3";
+        shareBtn.className = "quote base-bg-hover flex w-full gap-3 px-3 py-2 rounded-xl";
         shareBtn.append(document.createElement("img"));
         assets["quote"].then((url)=>{
             shareBtn.firstChild.src = url;
@@ -1082,15 +1082,23 @@ function addQuoteButton(popupWindow, data) {
         shareBtn.append(document.createElement("p"));
         shareBtn.lastChild.innerText = "サークルを疑似引用";
         let [circleId, circleAuthor] = ((data)=>{
-            while (data.refly_from) {
-                data = data.refly_from;
+            while (data.refly_kind === "refly" && data.refly_from) {
+                if (data.refly_from.state == undefined) {
+                    data = data.refly_from;
+                } else {
+                    if (circleCache.has(data.refly_from.id)) {
+                        data = circleCache.get(data.refly_from.id);
+                    } else {
+                        break;
+                    }
+                }
             }
             return [data.id, data.author.account_name];
         })(data);
         shareBtn.addEventListener("click", ()=>{
             let createCircleBtn = document.querySelector("nav > button");
-            let circleTextArea = document.querySelector("body > div > div > form:has(input[name=\"media_attachments\"]) textarea");
-            popupWindow.click();
+            let circleTextArea = document.querySelector("body > div > div > form:has(input[accept*=\"image\"]) textarea");
+            parent.hidePopover();
             createCircleBtn.click();
             if (circleTextArea) { // if not, not logined
                 let timer = setInterval(()=>{
@@ -1106,7 +1114,7 @@ function addQuoteButton(popupWindow, data) {
                 }, 10);
             }
         });
-        popupWindow.firstChild.lastChild.insertAdjacentElement("beforebegin", shareBtn);
+        parent.lastChild.insertAdjacentElement("afterend", shareBtn);
         return true;
     }
     return false;
@@ -1121,9 +1129,9 @@ function doHighlight(contentDiv) {
 
     let ranges = [];
 
-    contentDiv.querySelectorAll("& > span > :where(span, a)")
-        .forEach((el)=>{
-            let text = el.textContent.toLowerCase();
+    contentDiv.childNodes
+        .forEach((node)=>{
+            let text = node.textContent.toLowerCase();
             mutedWords.forEach((word)=>{
                 if (text.includes(word)) {
                     console.log(contentDiv, word);
@@ -1134,8 +1142,8 @@ function doHighlight(contentDiv) {
                             break;
                         } else {
                             let range = new Range();
-                            range.setStart(el.childNodes[0], index);
-                            range.setEnd(el.childNodes[0], index + word.length);
+                            range.setStart(node, index);
+                            range.setEnd(node, index + word.length);
                             ranges.push(range);
                             offset = index + 1;
                         }
@@ -1153,7 +1161,8 @@ function doHighlight(contentDiv) {
 
 function modifyDynamicCircle(circle, data) {
     try {
-        let contentDiv = circle.querySelector("& > div:nth-last-child(2) > div:nth-last-child(2):has(> div.mt-1.whitespace-pre-wrap.break-all)");
+        let contentDiv = circle.querySelector("& > div:nth-last-child(2) > div:nth-last-child(2):has(> div.ui-user-text)");
+        let contentMenu = circle.querySelector("& > div:last-child > div.flex:last-child > div:last-child[popover]");
         let contentDivProps = contentDiv ? contentDiv[Object.keys(contentDiv).filter(key=>key.startsWith("__reactProps"))[0]] : null;
 
         if (data && data.id) {
@@ -1172,10 +1181,14 @@ function modifyDynamicCircle(circle, data) {
                     ev.preventDefault();
                     ev.stopImmediatePropagation();
 
-                    doHighlight(contentDiv.querySelector("& > div.mt-1.whitespace-pre-wrap.break-all"));
+                    doHighlight(contentDiv.querySelector("& > div.ui-user-text"));
                 }, {once: true});
 
-                circle.__onShowMore = ()=>{doHighlight(contentDiv.querySelector("& > div.mt-1.whitespace-pre-wrap.break-all"));}; // on show-more-button pressed
+                circle.__onShowMore = ()=>{doHighlight(contentDiv.querySelector("& > div.ui-user-text"));}; // on show-more-button pressed
+            }
+
+            if (contentMenu) {
+                addQuoteButton(contentMenu, data);
             }
         }
 
@@ -1198,7 +1211,7 @@ function modifyDynamicCircle(circle, data) {
 
             let fullm = contentDivProps.children[1].props.text.slice(offset).match(/^\S+/);
 
-            let anchor = contentDiv.querySelector("&> div.mt-1.whitespace-pre-wrap.break-all > span > a:last-child");
+            let anchor = contentDiv.querySelector("&> div.ui-user-text > a:last-child");
 
             if (anchor) {
                 anchor.href = anchor.getAttribute("href") + fullm[0].slice(contentDivProps.children[1].props.previewMaxLength - offset);
@@ -1206,7 +1219,7 @@ function modifyDynamicCircle(circle, data) {
             }
 
             if (contentDivProps.children[1].props.previewMaxLength >= contentDivProps.children[1].props.text.length) {
-                contentDiv.querySelector("&> div.mt-1.whitespace-pre-wrap.break-all > span + button")?.click();
+                contentDiv.querySelector("&> div.ui-user-text > button")?.click();
             }
         }
     } catch(e) {
@@ -1243,13 +1256,7 @@ function modifyMessage(messageData) {
 }
 
 function modifyEmbed(url) {
-    let embeds = document.querySelectorAll(":where(div:where(div:first-child, div:first-child + div) + header + main > div > div > div:first-child, main:not(:nth-child(3))"
-        + " > div > div, header + div.flex > div.mt-10 > div:last-child > div.flex)"
-        + " > div.relative > div:nth-last-child(2) > div:not(:first-child)"
-        + " div.relative:has(> a[href=\"" + url + "\"]),"
-        + " div.min-h-screen.border-x > div:first-child > div:first-child div.relative:has(> a[href=\"" + url + "\"]),"
-        + " body > div.fixed.inset-0 > div.base-bg.absolute > div.base-bg-float.sticky + div:not(.p-4) > div:first-child > div > div:nth-child(2)"
-        + " div.relative:has(> a[href=\"" + url + "\"])");
+    let embeds = document.querySelectorAll("div.ui-user-text > div.relative:has(> a[href=\"" + url + "\"])");
     for (let embed of embeds) {
         // release embed from being under next.js
         embed.outerHTML = "<!-- -->" + embed.outerHTML;
@@ -1257,7 +1264,7 @@ function modifyEmbed(url) {
     (async ()=>{
         let parser = new DOMParser();
         let circlePage = parser.parseFromString(await (await fetch(url)).text(), "text/html");
-        let circle = circlePage.querySelector("div:has(+ main) > div:first-child > div:not(.relative)");
+        let circle = circlePage.querySelector("div[class^=\"CircleDetail\"][class$=\"_workspace\"] > div > header + div > div > div > div:not(.\\\[\\\&\\\>\\\*\\\]\\\:px-4) > div.px-4:first-child > div");
 
         // construct quoted
         let quoted = document.createElement("div");
@@ -1314,7 +1321,7 @@ function modifyEmbed(url) {
                 quoted.querySelector("div:first-child > div:first-child > div > a").append(badge);
             }
 
-            let imgs = Array.from(circle.querySelectorAll("div.grid > div.relative > div > div:has(> img):first-child > img"));
+            let imgs = Array.from(circle.querySelectorAll("div.grid > div.relative > button > span:has(> img):first-child > img"));
             let videos = circle.querySelectorAll("video");
             if (imgs.length + videos.length > 0) {
                 let mediaGroup = document.createElement("div");
@@ -1348,19 +1355,15 @@ function modifyEmbed(url) {
 
         // change its style
         quoted.querySelector("div:first-child > div:first-child > div")?.classList.add("items-center");
-        quoted.children[0].querySelectorAll("a.relative, a.relative > img").forEach((el)=>{
+        quoted.children[0].querySelectorAll("a.relative, a.relative > span, a.relative > span > img").forEach((el)=>{
             el.classList.replace("size-10", "size-8");
         });
+        quoted.children[0].querySelector("a.relative > span > img")?.setAttribute("style", "");
+        quoted.children[0].querySelector("a.relative > span > img + span")?.remove();
         quoted.children[0].querySelector("a.relative + div")?.classList.replace("flex-col", "flex-row");
         quoted.children[0].querySelector("a.relative + div")?.classList.add("gap-2");
 
-        let embeds = document.querySelectorAll(":where(div:where(div:first-child, div:first-child + div) + header + main > div > div > div:first-child, main:not(:nth-child(3))"
-            + " > div > div, header + div.flex > div.mt-10 > div:last-child > div.flex)"
-            + " > div.relative > div:nth-last-child(2) > div:not(:first-child)"
-            + " div.relative:has(> a[href=\"" + url + "\"]),"
-            + " div.min-h-screen.border-x > div:first-child > div:first-child div.relative:has(> a[href=\"" + url + "\"]),"
-            + " body > div.fixed.inset-0 > div.base-bg.absolute > div.base-bg-float.sticky + div:not(.p-4) > div:first-child > div > div:nth-child(2)"
-            + " div.relative:has(> a[href=\"" + url + "\"])");
+        let embeds = document.querySelectorAll("div.ui-user-text > div.relative:has(> a[href=\"" + url + "\"])");
         for (let embed of embeds) {
             embed.classList.add("quoted-circle");
             embed.classList.remove("relative", "group", "items-center", "second-bg-hover");
@@ -2182,21 +2185,26 @@ function handleEmbedAnchor(anchor) {
 var observer = new MutationObserver((records, obs)=>{
     for (let record of records) {
         for (let node of record.addedNodes) {
-            if (node.parentElement == document.body && node.classList.contains("fixed")) {
-                if (node.matches("div.fixed:has(> div.base-bg.absolute:first-child:last-child > div.p-4:not(:first-child):last-child > button.w-full.rounded-full):has(> div.base-bg.absolute:first-child:last-child > .base-bg-hover)")) {
+            if (node.parentElement == document.body && (node.classList.contains("fixed") || node.className.startsWith("CircleDetailWorkspace"))) {
+                if (node.matches("div.fixed:has(> div.base-bg[role=\"dialog\"]:first-child:last-child")) {
                     // node would be popup
-                    try {
-                        let circle_id = node[Object.keys(node).filter((key)=>key.startsWith("__reactProps"))[0]].children.props.children.find((child)=>child && child.props && child.props.id != undefined).props.id;
-                        addQuoteButton(node, circleCache.get(circle_id));
-                    } catch (e) {console.error(e);}
-                } else if (node.matches("div.fixed:has(> div.base-bg.absolute:first-child:last-child > div.p-4:not(:first-child):last-child > button.w-full.rounded-full):has(> div.base-bg.absolute:first-child:last-child > .base-bg-float.sticky + div > form)")) {
+                    /* just try to modify QR popup */
+                    modifyQR();
+                } else if (node.matches("body > div[class^=\"CircleDetailWorkspace\"][class$=\"_layer\"]")) {
                     // circle detail
-                    node.querySelectorAll("&> div > div:not(.sticky):not(.p-4) > div.base-border:not(.flex):not(.text-sm) > div:not(.relative) > div:not(.flex):nth-child(2) > div.mt-1.whitespace-pre-wrap.break-all > span > a, &> div > div:not(.sticky):not(.p-4) > div.base-border:not(.flex):not(.text-sm) > div.relative > div > div.base-border > div.mt-1.whitespace-pre-wrap.break-all > span > a")
+                    node.querySelectorAll("&> section > header.base-bg-float.sticky + div > div:not(.\\\[\\\&\\\>\\\*\\\]\\\:px-4) > div.px-4:first-child > div:not(.relative) > div:not(.flex):nth-child(2) > div.ui-user-text > a")
                         .forEach(handleEmbedAnchor);
 
                     // highlight muted words
-                    node.querySelectorAll("& > div > div:not(.sticky):not(.p-4) > div.base-border:not(.flex):not(.text-sm) > div:not(.relative) > div:not(.flex):nth-child(2) > div.mt-1.whitespace-pre-wrap.break-all, & > div > div:not(.sticky):not(.p-4) > div.base-border:not(.flex):not(.text-sm) > div.relative > div > div.base-border > div.mt-1.whitespace-pre-wrap.break-all")
+                    node.querySelectorAll("&> section > header.base-bg-float.sticky + div > div:not(.\\\[\\\&\\\>\\\*\\\]\\\:px-4) > div.px-4:first-child > div:not(.relative) > div:not(.flex):nth-child(2) > div.ui-user-text")
                         .forEach(doHighlight);
+
+                    // handle quote button
+                    try {
+                        let circle_id = node[Object.keys(node).filter((key)=>key.startsWith("__reactProps"))[0]].children.props.children.props.children[1][1].props.id;
+                        let contentMenu = node.querySelector("&> section > header.base-bg-float.sticky + div > div:not(.\\\[\\\&\\\>\\\*\\\]\\\:px-4) > div.base-border > div.flex > div.flex:last-child > div[role=\"menu\"]");
+                        addQuoteButton(contentMenu, circleCache.get(circle_id));
+                    } catch (e) {console.error(e);}
                 } else if (node.matches("div.fixed:has(> img, div.w-full.h-full img.rounded-full)")) {
                     // zoomed image
                     let bigImg = node.querySelector("img");
@@ -2205,13 +2213,15 @@ var observer = new MutationObserver((records, obs)=>{
                         bigImg.src = (bigImg.src || bigImg.getAttribute("_src") || "").replace("image?url=", "image?_&url=");
                     } catch (e) {console.error(e);}
                 }
+            } else if (node.matches("div.ui-user-text > a")) {
+                handleEmbedAnchor(node);
             }
         }
-        if (record.target.matches("div.mt-1.whitespace-pre-wrap.break-all")) {
+        if (record.target.matches("div.ui-user-text")) {
             for (let node of record.removedNodes) {
                 if (node.matches("button.relative.text-sm.font-semibold.text-main")) {
                     // it's show more button, so check links again
-                    record.target.querySelectorAll("&> span > a")
+                    record.target.querySelectorAll("& > a")
                         .forEach(handleEmbedAnchor);
 
                     // call __onShowMore of circle element
@@ -2225,19 +2235,20 @@ var observer = new MutationObserver((records, obs)=>{
     }
     try {
         circleAmount = 0;
-        let circleParents = document.querySelectorAll(":where(div:where(div:first-child, div:first-child + div) + header + main > div > div > div:first-child, main:not(div:where(div:first-child, div:first-child + div) + header + main) > div:first-child > div:first-child, div:where(.p-4, .px-4.pt-2) > div > div.flex.flex-col.gap-4:has( > div > div.relative.flex))");
+        let circleParents = document.querySelectorAll(":where(div:where(div:first-child, div:first-child + div) + header + main > div > div:first-child.flex, main:not(:nth-child(3)) > div > div.flex-col, main:not(:nth-child(3)) > div > div > div.flex-col, header + div.flex > div.mt-10 > div:last-child > div.flex, body > div[class^=\"CircleDetailWorkspace-module\"][class$=\"layer\"] > section > header + div > div:not([class$=\":px-4\"]) > form + div.p-4 > div > div.flex):has(> div > div > div.card-surface.relative):not(:has(> div.aspect-square))");
         for (let circleParent of circleParents) {
             let _circleAmount = circleParent._circleAmount || 0;
-            let circles = Array.from(circleParent.children).filter((child)=>child.matches("div:has(> div.relative)")).map((child)=>child.firstElementChild);
-            let circleDatas = Array.from(circleParent[Object.keys(circleParent).filter((key)=>key.startsWith("__reactProps"))[0]].children.props.children).filter((prop)=>prop.type != "div");
+            let circles = Array.from(circleParent.children).filter((child)=>child.matches("div:has(> div > div.card-surface.relative)")).map((child)=>child.firstElementChild.firstElementChild);
+            let circleDatas = Array.from(circleParent[Object.keys(circleParent).filter((key)=>key.startsWith("__reactProps"))[0]].children.props.children[1]).filter((prop)=>prop.type !== "div").map((prop)=>prop.props.children[0].props.children.props.defaultCircle);
             if (_circleAmount < circles.length) {
                 circleParent._circleAmount = circles.length;
                 for (let i = _circleAmount; i < circles.length; i++) {
                     modifyDynamicCircle(
                         circles[i], 
-                        circleDatas[i].props.defaultCircle
+                        circleDatas[i]
                     );
-                    circles[i].querySelectorAll("& > div:nth-last-child(2) > div:nth-last-child(2) > div.mt-1.whitespace-pre-wrap.break-all > span:not(.quoted-circle):has(> a) > a")
+                    modifyCircle(circleDatas[i]);
+                    circles[i].querySelectorAll("& > div:nth-last-child(2) > div:nth-last-child(2) > div.ui-user-text > a")
                         .forEach(handleEmbedAnchor);
                 }
                 if (location.pathname.startsWith("/field/") && circleAmount == 0) {
@@ -2245,7 +2256,7 @@ var observer = new MutationObserver((records, obs)=>{
                     // so, make sure badges are added
                     for (let i = circleAmount; i < circles.length; i++) {
                         modifyCircle(
-                            circleDatas[i].props.defaultCircle
+                            circleDatas[i]
                         );
                     }
                     redrawCircles();
