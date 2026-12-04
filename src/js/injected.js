@@ -558,11 +558,166 @@ function convertQRCodeSVG(svg) {
     svg.viewBox.baseVal.height += quietOffset * 2;
 }
 
+function modifyQR() {
+    let qrPopup = document.querySelector("div:not(.qrcode-popup):has(> h3 + span > img[src^=\"data:\"][alt^=\"共有用\"])");
+    if (location.pathname.match("\\/field\\/"+username+"(?:[?/].*)?$") && qrPopup != undefined) {
+        let ready = new Promise((resolve, reject)=>{
+            let timer = setInterval(()=>{
+                if (qrPopup[Object.keys(qrPopup).filter(key=>key.startsWith("__reactFiber"))[0]].alternate) {
+                    clearInterval(timer);
+                    resolve();
+                } else if (!qrPopup.isConnected) {
+                    clearInterval(timer);
+                    reject();
+                }
+            }, 5);
+        });
+        (async ()=>{
+            try {
+                await ready;
+                if (qrPopup.classList.contains("qrcode-popup")) {
+                    return;
+                }
+                qrPopup.classList.add("qrcode-popup");
+                // create QR code
+                let images = {};
+
+                let qrdiv = document.createElement("div");
+                let qrcode = new QRCode(qrdiv, {
+                    text: location.href,
+                    correctLevel: QRCode.CorrectLevel.M,
+                    useSVG: true
+                });
+
+                let qrSVG = qrdiv.firstElementChild;
+
+                qrSVG.setAttributeNS("http://www.w3.org/2000/xmlns/", "xmlns", "http://www.w3.org/2000/svg");
+
+                convertQRCodeSVG(qrSVG);
+
+                let qrImg = new Image(qrSVG.viewBox.baseVal.width * 16, qrSVG.viewBox.baseVal.height * 16);
+                qrSVG.setAttribute("width", qrImg.width + "px");
+                qrSVG.setAttribute("height", qrImg.height + "px");
+                console.log(qrSVG);
+
+                let btns = document.createElement("div");
+                btns.className = "relative w-full inline-flex flex-col items-stretch gap-2";
+
+                let urlEntry = document.createElement("input");
+                urlEntry.type = "text";
+                urlEntry.value = location.href; //"https://fiicen.jp/field/" + username;
+                urlEntry.className = "w-full rounded-full border p-4 focus:border-sky-500";
+                urlEntry.style.paddingRight = "4.5rem";
+                btns.appendChild(urlEntry);
+
+                urlEntry.addEventListener("click", (e)=>{
+                    urlEntry.select();
+                    navigator.clipboard.writeText(urlEntry.value)
+                        .then(()=>alertMoment("リンクをコピーしました"))
+                        .catch(()=>alertMoment("リンクのコピーに失敗しました"));
+                })
+
+                for (let item of [{
+                    text: "copy",
+                    className: "absolute top-2 right-2 accent-bg accent-bg-hover w-full rounded-full px-2 py-2 font-bold",
+                    style: {
+                        "width": "4rem",
+                    },
+                    callback: (e)=>{
+                        urlEntry.select();
+                    }
+                }, {
+                    text: ".pngをダウンロード",
+                    className: "accent-bg accent-bg-hover w-full rounded-full px-6 py-2 font-bold",
+                    callback: (e)=>{
+                        if (images.png != undefined) {
+                            images.png.then((url)=>{
+                                let anchor = document.createElement("a");
+                                anchor.style.display = "none";
+                                anchor.href = url;
+                                anchor.setAttribute("download", "qrcode.png");
+                                document.body.append(anchor);
+                                anchor.click();
+                                anchor.remove();
+                            });
+                        }
+                    }
+                }, {
+                    text: ".svgをダウンロード",
+                    className: "accent-bg accent-bg-hover w-full rounded-full px-6 py-2 font-bold",
+                    callback: (e)=>{
+                        if (images.svg != undefined) {
+                            console.log("svg...");
+                            images.svg.then((url)=>{
+                                console.log("svg");
+                                let anchor = document.createElement("a");
+                                anchor.style.display = "none";
+                                anchor.href = url;
+                                anchor.setAttribute("download", "qrcode.svg");
+                                document.body.append(anchor);
+                                anchor.click();
+                                anchor.remove();
+                            });
+                        }
+                    }
+                }]) {
+                    let btn = document.createElement("button");
+                    btn.innerText = item.text;
+                    btn.className = item.className || "";
+                    if (item.style) {
+                        for (let [key, value] of Object.entries(item.style)) {
+                            btn.style[key] = value;
+                        }
+                    }
+                    btns.appendChild(btn);
+                    btn.addEventListener("click", item.callback);
+                }
+
+                let qrImgEl = qrPopup.querySelector("span > img:first-child");
+                qrImgEl.insertAdjacentElement("afterend", qrImgEl.cloneNode());
+                qrImgEl.style.display = "none";
+                qrImgEl.classList.add("hidden");
+                qrImgEl = qrImgEl.nextElementSibling;
+
+                let svgDataUrl = "data:image/svg+xml;base64,"+btoa(Array.from((new TextEncoder()).encode(qrSVG.outerHTML), (i)=>String.fromCodePoint(i)).join(""));
+
+                qrImgEl.src = svgDataUrl;
+
+                images.svg = new Promise((resolve, reject)=>{
+                    resolve(qrImgEl.src);
+                });
+
+                images.png = new Promise((resolve, reject)=>{
+                    qrImg.addEventListener("load", (e)=>{
+                        let canvas = new OffscreenCanvas(qrImg.width, qrImg.height);
+                        let ctx = canvas.getContext("2d");
+                        ctx.fillStyle = "#ffffff";
+                        ctx.fillRect(0, 0, canvas.width, canvas.height);
+                        ctx.drawImage(qrImg, 0, 0, qrImg.width, qrImg.height);
+
+                        canvas.convertToBlob({type: "image/png"}).then((blob)=>{
+                            let objUrl = URL.createObjectURL(blob);
+                            resolve(objUrl);
+                            qrImgEl.src = objUrl;
+                        }).catch(reject);
+                    });
+                    qrImg.src = qrImgEl.src;
+                });
+
+                qrPopup.lastChild.insertAdjacentElement("beforebegin", btns);
+            } catch (e) {
+                outputError(e);
+            }
+        })();
+    }
+}
+
 function onHomeClicked(e) {
-    e.preventDefault();
+    /* currently only one tab in home */
+    /*e.preventDefault();
     e.stopImmediatePropagation();
     next.router.prefetch(defaultHome);
-    next.router.push(defaultHome);
+    next.router.push(defaultHome);*/
 }
 
 async function onLoaded() { // first load or nextjs's router
@@ -587,7 +742,7 @@ async function onLoaded() { // first load or nextjs's router
         window.dispatchEvent(error);
     }
     // Overwrite home button behavior
-    let homebutton = document.querySelector("a[href=\"/home\"]:has(> img)");
+    /*let homebutton = document.querySelector("a[href=\"/home\"]:has(> img)");
     if (homebutton && !homebutton._overwritten) {
         homebutton.addEventListener("click", onHomeClicked, {capture: true});
         homebutton._overwritten = true;
@@ -595,7 +750,7 @@ async function onLoaded() { // first load or nextjs's router
             defaultHome = settings.defaultHome || "/home";
             homebutton.href = defaultHome;
         });
-    }
+    }*/
 
     // load muted words
     messageExt("getSettings").then((settings)=>{
@@ -605,143 +760,7 @@ async function onLoaded() { // first load or nextjs's router
     await mutedWords._ready;
 
     if (location.pathname.startsWith("/field/")) {
-        let qrPopup = document.querySelector("div:has(> h3 + img[src^=\"data:\"] + p:nth-child(3))");
-        if (location.pathname.match("\\/field\\/"+username+"(?:[?/].*)?$") && qrPopup != undefined) {
-            (async ()=>{
-                try {
-                    // create QR code
-                    let images = {};
-
-                    let qrdiv = document.createElement("div");
-                    let qrcode = new QRCode(qrdiv, {
-                        text: location.href,
-                        correctLevel: QRCode.CorrectLevel.M,
-                        useSVG: true
-                    });
-
-                    let qrSVG = qrdiv.firstElementChild;
-
-                    qrSVG.setAttributeNS("http://www.w3.org/2000/xmlns/", "xmlns", "http://www.w3.org/2000/svg");
-
-                    convertQRCodeSVG(qrSVG);
-
-                    let qrImg = new Image(qrSVG.viewBox.baseVal.width * 16, qrSVG.viewBox.baseVal.height * 16);
-                    qrSVG.setAttribute("width", qrImg.width + "px");
-                    qrSVG.setAttribute("height", qrImg.height + "px");
-                    console.log(qrSVG);
-
-                    let btns = document.createElement("div");
-                    btns.className = "relative w-full inline-flex flex-col items-stretch gap-2";
-
-                    let urlEntry = document.createElement("input");
-                    urlEntry.type = "text";
-                    urlEntry.value = location.href; //"https://fiicen.jp/field/" + username;
-                    urlEntry.className = "w-full rounded-full border p-4 focus:border-sky-500";
-                    urlEntry.style.paddingRight = "4.5rem";
-                    btns.appendChild(urlEntry);
-
-                    urlEntry.addEventListener("focus", (e)=>{
-                        urlEntry.select();
-                        navigator.clipboard.writeText(urlEntry.value)
-                            .then(()=>alertMoment("リンクをコピーしました"))
-                            .catch(()=>alertMoment("リンクのコピーに失敗しました"));
-                    })
-
-                    for (let item of [{
-                        text: "copy",
-                        className: "absolute top-2 right-2 accent-bg accent-bg-hover w-full rounded-full px-2 py-2 font-bold",
-                        style: {
-                            "width": "4rem",
-                        },
-                        callback: (e)=>{
-                            urlEntry.select();
-                        }
-                    }, {
-                        text: ".pngをダウンロード",
-                        className: "accent-bg accent-bg-hover w-full rounded-full px-6 py-2 font-bold",
-                        callback: (e)=>{
-                            if (images.png != undefined) {
-                                images.png.then((url)=>{
-                                    let anchor = document.createElement("a");
-                                    anchor.style.display = "none";
-                                    anchor.href = url;
-                                    anchor.setAttribute("download", "qrcode.png");
-                                    document.body.append(anchor);
-                                    anchor.click();
-                                    anchor.remove();
-                                });
-                            }
-                        }
-                    }, {
-                        text: ".svgをダウンロード",
-                        className: "accent-bg accent-bg-hover w-full rounded-full px-6 py-2 font-bold",
-                        callback: (e)=>{
-                            if (images.svg != undefined) {
-                                console.log("svg...");
-                                images.svg.then((url)=>{
-                                    console.log("svg");
-                                    let anchor = document.createElement("a");
-                                    anchor.style.display = "none";
-                                    anchor.href = url;
-                                    anchor.setAttribute("download", "qrcode.svg");
-                                    document.body.append(anchor);
-                                    anchor.click();
-                                    anchor.remove();
-                                });
-                            }
-                        }
-                    }]) {
-                        let btn = document.createElement("button");
-                        btn.innerText = item.text;
-                        btn.className = item.className || "";
-                        if (item.style) {
-                            for (let [key, value] of Object.entries(item.style)) {
-                                btn.style[key] = value;
-                            }
-                        }
-                        btns.appendChild(btn);
-                        btn.addEventListener("click", item.callback);
-                    }
-
-                    let qrImgEl = qrPopup.querySelector("img");
-                    qrImgEl.insertAdjacentElement("afterend", qrImgEl.cloneNode());
-                    qrImgEl.style.display = "none";
-                    qrImgEl.classList.add("hidden");
-                    qrImgEl = qrImgEl.nextElementSibling;
-
-                    let svgDataUrl = "data:image/svg+xml;base64,"+btoa(Array.from((new TextEncoder()).encode(qrSVG.outerHTML), (i)=>String.fromCodePoint(i)).join(""));
-
-                    qrImgEl.src = svgDataUrl;
-
-                    images.svg = new Promise((resolve, reject)=>{
-                        resolve(qrImgEl.src);
-                    });
-
-                    images.png = new Promise((resolve, reject)=>{
-                        qrImg.addEventListener("load", (e)=>{
-                            let canvas = new OffscreenCanvas(qrImg.width, qrImg.height);
-                            let ctx = canvas.getContext("2d");
-                            ctx.fillStyle = "#ffffff";
-                            ctx.fillRect(0, 0, canvas.width, canvas.height);
-                            ctx.drawImage(qrImg, 0, 0, qrImg.width, qrImg.height);
-
-                            canvas.convertToBlob({type: "image/png"}).then((blob)=>{
-                                let objUrl = URL.createObjectURL(blob);
-                                resolve(objUrl);
-                                qrImgEl.src = objUrl;
-                            }).catch(reject);
-                        });
-                        qrImg.src = qrImgEl.src;
-                    });
-
-                    qrPopup.classList.add("qrcode-popup");
-
-                    qrPopup.lastChild.insertAdjacentElement("beforebegin", btns);
-                } catch (e) {
-                    outputError(e);
-                }
-            })();
-        }
+        modifyQR();
         if (!document.querySelector("div:has(> div:where(div:first-child, div:first-child + div) + header + main) > div:first-child > div:not(:has(> div:nth-child(3))) > p:nth-child(2) > img")) {
             let badgeData;
             if (location.pathname.match("/field/" + developer_account + "(?:[?/].*)?$")) {
