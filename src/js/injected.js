@@ -1184,11 +1184,11 @@ function modifyDynamicCircle(circle, data) {
         let contentMenu = circle.querySelector("& > div:last-child > div.flex:last-child > div:last-child[popover]");
         let contentDivProps = contentDiv ? contentDiv[Object.keys(contentDiv).filter(key=>key.startsWith("__reactProps"))[0]] : null;
 
-        if (data && data.id) {
+        if (data && data.id && data.state == undefined) {
             circleCache.set(data.id, data);
 
             // check muting words
-            let text = data.text != null ? data.text : data.refly_from?.text;
+            let text = (data.refly_kind === null ? data.text : (data.refly_from?.state == undefined ? data.refly_from?.text : circleCache.get(data.refly_from?.id)?.text))?.toLowerCase();
 
             if ("string" == typeof text && mutedWords.some((word)=>text.includes(word)) && !circle.classList.contains("__muted")) { // FIXME: impl
                 // mute it
@@ -1248,15 +1248,20 @@ function modifyDynamicCircle(circle, data) {
 
 function modifyCircle(circleData) {
     console.log(circleData);
-    if (Object.prototype.isPrototypeOf(circleData)) {
+    if (Object.prototype.isPrototypeOf(circleData) && circleData.state == undefined) {
         circleCache.set(circleData.id, circleData);
         if (circleData.reply_to) {
             modifyCircle(circleData.reply_to);
         }
-        if (circleData.refly_from) {
+        if (circleData.refly_from && circleData.state == undefined) {
             modifyCircle(circleData.refly_from);
         }
-        circleData.author = modifyUser(circleData.author)
+        if (circleData.author != undefined) {
+            circleData.author = modifyUser(circleData.author);
+        }
+        if (circleData.circles) {
+            Object.values(circleData.circles).forEach(modifyCircle);
+        }
     }
     return circleData;
 }
