@@ -56,6 +56,7 @@ window.addEventListener("ext-message", (ev)=>{
       return;
     case "setSettings":
     case "getSettings":
+    case "updateNotificationCount":
     case "debug":
       chrome.runtime.sendMessage(JSON.stringify(data));
       return;
@@ -80,27 +81,23 @@ chrome.runtime.onMessage.addListener((message) => {
     switch (data.request) {
       case "checkNotificationCount":
         if (injectSuccess) {
-          (async (NextActionValue)=>{
+          (async ()=>{
             let result = {};
             for (let i of [
               {
                 name: "notification",
-                url: "https://fiicen.jp/notification",
-                body: "[\"http://localhost:8000/notifications/count\"]"
+                url: "https://fiicen.jp/api/v2/notifications/count/",
               },
               {
                 name: "message",
-                url: "https://fiicen.jp/message",
-                body: "[\"http://localhost:8000/message/count\"]"
+                url: "https://fiicen.jp/api/v2/message/count/",
               },
             ]) {
               let res;
               try {
                 res = await fetch(i.url, {
-                  method: "POST",
-                  body: i.body,
+                  method: "GET",
                   headers: {
-                    "next-action": NextActionValue,
                     "sec-fetch-dest": "empty",
                     "sec-fetch-mode": "cors",
                     "sec-fetch-site": "same-origin"
@@ -108,14 +105,14 @@ chrome.runtime.onMessage.addListener((message) => {
                   "mode": "cors",
                   "credentials": "include"
                 });
-                result[i.name] = JSON.parse((await res.text()).match(/1:(.*)/)?.at(1) || "{}").json?.count;
+                result[i.name] = JSON.parse((await res.text())).count;
               } catch {}
             }
             chrome.runtime.sendMessage(JSON.stringify({
               request: "updateNotificationCount",
               value: JSON.stringify(result)
             }));
-          })(data.value);
+          })();
         }
         return injectSuccess;
     }

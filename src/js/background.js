@@ -3,7 +3,6 @@ const badgeRegExp = /fiicen.jp\/_next\/image[?]url[=](developer|tester|user)(?:[
 const datasaverRegExp = /fiicen.jp\/_next\/image[?]url[=](?:http|https)[%][^&]*?[^_](?:[?&](?:w|q)[=][^&=]*)+$/;
 const datasaverExceptRegExp = /fiicen.jp\/_next\/image[?]url[=]http[%]3[aA][%]2[fF][%]2[fF]localhost[%]3[aA]8000[%]2[fF]media[%]2[fF]user[%]2[fF][^&]*?(?:[&](?:w|q)[=][^&]*)+$/;
 
-var NextActionValue;
 var inactiveCount = 0;
 var notificationCounts = {
   notification: 0,
@@ -14,6 +13,7 @@ chrome.notifications.onClicked.addListener((notificationId)=>{
   chrome.tabs.create({url:notificationId});
 });
 
+/*
 fetch("https://fiicen.jp/search/tag?q=%00").then((res)=>{
   res.text().then((pagehtml)=>{
     //const pagejspath = pagehtml.match(/<script(?= )[^>]* src="(\/_next\/static\/chunks\/app(?=\/)[^"]*\/page-[0-9a-z-]+[.]js)"/)?.at(1);
@@ -29,7 +29,9 @@ fetch("https://fiicen.jp/search/tag?q=%00").then((res)=>{
       });
     }
   });
-});
+});*/
+
+setTimeout(repeatNotificationCheck, 1000);
 
 async function checkNotificationCounts() {
   if (await new Promise((resolve, reject)=>{
@@ -38,7 +40,7 @@ async function checkNotificationCounts() {
     }, (items)=>{
       resolve(items.asyncNotification);
     });
-  }) && NextActionValue) {
+  })) {
 
     let tabs = (await chrome.tabs.query({url:"https://fiicen.jp/*", status:"complete"})).sort((a,b)=>b.lastAccessed-a.lastAccessed);
 
@@ -47,7 +49,7 @@ async function checkNotificationCounts() {
     for (let tab of tabs) {
       try {
         console.log(tab.id);
-        if (await chrome.tabs.sendMessage(tab.id, JSON.stringify({request: "checkNotificationCount", value: NextActionValue}))) {
+        if (await chrome.tabs.sendMessage(tab.id, JSON.stringify({request: "checkNotificationCount"}))) {
           break;
         }
       } catch {}
@@ -291,13 +293,13 @@ chrome.runtime.onMessage.addListener((message, sender) => {
           notificationCounts.notification = result.notification;
           notificationCounts.message = result.message;
         }
-        chrome.tabs.query({url:"https://fiicen.jp/*"}).then((tabs)=>{
+        /*chrome.tabs.query({url:"https://fiicen.jp/*"}).then((tabs)=>{
           tabs.forEach((tab)=>{
             try {
               chrome.tabs.sendMessage(tab.id, message).catch(()=>{});
             } catch {}
           });
-        });
+        });*/
       });
       return;
     case "debug":

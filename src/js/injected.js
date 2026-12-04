@@ -1,5 +1,66 @@
 console.log("Injected Fiicen Extension's script");
 
+var socket = undefined;
+
+class DummyWS extends _WebSocket { /* WebSocket is replaced to undefined by rush.js */
+    constructor(...args) {
+        super(...args);
+        console.log("websocket created with args", args);
+        socket = this;
+
+        this.addEventListener("message", (event)=>{
+            console.log("websocket received", event);
+            let data = JSON.parse(event.data);
+            /*if (data.type === "notifications.snapshot" && data.data.previous == null) {
+                data.data.count += 1;
+                data.data.results.splice(0, 0, {
+                    "id": "fiicen-improver-0",
+                    "latest_event_id": "fiicen-improver-0",
+                    "source": "system",
+                    "type": "fiicen-improver",
+                    "occurred_by": null,
+                    "actors": [],
+                    "actor_count": 0,
+                    "event_count": 1,
+                    "unread_ids": ["fiicen-improver-0"],
+                    "circle": null,
+                    "is_approved": null,
+                    "is_read": false,
+                    "created_at": (new Date()).toISOString(),
+                    "title": "Fiicen Improverからの通知",
+                    "message": "Fiicen Improverからの通知です。",
+                    "metadata": {},
+                    "preview": null
+                });
+                event = new MessageEvent(event.type, {
+                    ...event,
+                    data: JSON.stringify(data)
+                });
+                console.log(event);
+            } else */if (data.type === "inbox.counts") {
+                messageExt("updateNotificationCount", JSON.stringify({
+                    notification: data.data.notifications,
+                    message: data.data.messages
+                }));
+            }
+            if (this._onmessage) {
+                return this._onmessage(event);
+            }
+        });
+    }
+
+    send(data) {
+        console.log("websocket sending", data);
+        return super.send(data);
+    }
+
+    set onmessage(func){
+        this._onmessage = func;
+    }
+}
+
+WebSocket = DummyWS;
+
 console.log("check if nextjs is ready...");
 var _nextjs_ready = new Promise((resolve, reject)=>{
     let __nextjs_timer_id = setInterval(()=>{
@@ -116,7 +177,7 @@ window.addEventListener("ext-message", (e)=>{
                     mutedWords._set_ready();
                 }
                 break;
-            case "updateNotificationCount":
+            /*case "updateNotificationCount":
                 let counts = JSON.parse(data.value);
                 let notificationItem = document.querySelector("nav a[href=\"/notification\"]");
                 let messageItem = document.querySelector("nav a[href=\"/message\"]");
@@ -156,7 +217,7 @@ window.addEventListener("ext-message", (e)=>{
                         continue;
                     }
                 }
-                break;
+                break;*/
             default:
                 return;
         }

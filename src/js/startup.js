@@ -1,5 +1,31 @@
 console.log("startup start");
 
+const insertStartup = ()=>{
+    let startupScript = document.createElement("script");
+    startupScript.src = chrome.runtime.getURL("js/rush.js");
+    document.head.insertAdjacentElement("afterbegin", startupScript);
+}
+
+if (document.head) {
+    insertStartup();
+} else {
+    const rushObs = new MutationObserver(()=>{
+        if (document.head) {
+            rushObs.disconnect();
+            insertStartup();
+        }
+    });
+
+    rushObs.observe(document, {
+        attributes: false,
+        attributeOldValue: false,
+        characterData: false,
+        characterDataOldValue: false,
+        childList: true,
+        subtree: true
+    });
+}
+
 const config = {
     attributes: true,
     childList: false,
