@@ -1283,6 +1283,11 @@ function modifyEmbed(url) {
     let embeds = document.querySelectorAll("div.ui-user-text > div.relative:has(> a[href=\"" + url + "\"])");
     for (let embed of embeds) {
         // release embed from being under next.js
+        try {
+            embed[Object.keys(embed).filter(key=>key.startsWith("__reactFiber"))[0]].return.updateQueue.lastEffect.inst.destroy();
+        } catch {}
+        //embed.insertAdjacentElement("afterend", embed.cloneNode(3));
+        //embed.style.display = "none";
         embed.outerHTML = "<!-- -->" + embed.outerHTML;
     }
     (async ()=>{
@@ -1401,6 +1406,7 @@ function modifyEmbed(url) {
                     bigImg.classList.remove("pointer-events-none", "bg-transparent");
                     bigImg.classList.add("bg-black/20", "backdrop-blur");
                     bigImg.firstChild.classList.remove("pointer-events-none", "scale-90", "opacity-0");
+                    bigImg.firstElementChild.style.opacity = "";
                 });
                 bigImg.firstChild.addEventListener("click", ()=>{
                     bigImg.classList.add("pointer-events-none", "bg-transparent");
