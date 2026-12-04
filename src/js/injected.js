@@ -2267,6 +2267,14 @@ window.fetch = async (...args)=>{
             let result = new Response(""); // to stop default
             return result;
         }
+        else if (args[0].hostname == "fiicen.jp" &&
+            args[0].pathname == "/api/v2/link-preview/" &&
+            (args[0].searchParams.get("url") || "").startsWith("https://fiicen.jp/circle/"))
+        {
+            modifyEmbed(args[0].searchParams.get("url"));
+            let result = new Response(""); // to stop default
+            return result;
+        }
     } catch {}
     let result;
     try {
