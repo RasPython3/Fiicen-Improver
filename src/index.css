@@ -11,9 +11,14 @@ body:not(:has(> div.fixed:not(.pointer-events-none))) {
   div.mt-10 > h2 + div > div.flex.flex-col.gap-4 > div > div > div.card-surface.relative.flex, /* search */
   div.min-h-screen.border-x > div:first-child > div:first-child, /* tag */
   /*body > div.fixed.inset-0 > div.base-bg.absolute > div.base-bg-float.sticky + div:not(.p-4) > div:first-child, /* detail */
-  body > div[class^="CircleDetailWorkspace"][class$="_layer"] > section > header.base-bg-float.sticky + div > div:not(.\\\[\\\&\\\>\\\*\\\]\\\:px-4) > div.px-4:first-child, /* detail */
+  body > div[class^="CircleDetailWorkspace"][class$="_layer"] > section > header.base-bg-float.sticky + div > div:not(.\[\&\>\*\]\:px-4) > div.px-4:first-child, /* detail */
+  body > div[class^="CircleDetailWorkspace"][class$="_layer"] > section > header.base-bg-float.sticky + div > div.\[\&\>\*\]\:px-4 > div > div > div:first-child > div.base-bg-hover, /* replied on detail */
+  body > div[class^="CircleDetailWorkspace"][class$="_layer"] > section > header.base-bg-float.sticky + div > div > div:not(.\[\&\>\*\]\:px-4) > div.px-4:first-child, /* detail on notification page*/
   /*body > div.fixed.inset-0 > div.base-bg.absolute > div.p-4 > div > div.flex.flex-col.gap-4 > div > div.relative.flex /* replies on detail */
-  body > div[class^="CircleDetailWorkspace"][class$="_layer"] > section > header.base-bg-float.sticky + div > div:not(.\\\[\\\&\\\>\\\*\\\]\\\:px-4) > div.p-4 > div > div.flex.flex-col.gap-4 > div > div > div.card-surface.relative /* replies on detail */
+  body > div[class^="CircleDetailWorkspace"][class$="_layer"] > section > header.base-bg-float.sticky + div > div:not(.\[\&\>\*\]\:px-4) > div.p-4 > div > div.flex.flex-col.gap-4 > div > div > div.card-surface.relative, /* replies on detail */
+  body > div[class^="CircleDetailWorkspace"][class$="_layer"] > section > header.base-bg-float.sticky + div > div > div:not(.\[\&\>\*\]\:px-4) > div.p-4 > div > div.flex.flex-col.gap-4 > div > div > div.card-surface.relative, /* replies on detail on notification page */
+  body > div[class^="CircleDetailWorkspace"][class$="_layer"] > section > header.base-bg-float.sticky + div[role="tabpanel"][aria-labelledby$="-quote"] > div > div > div.flex-col > div  > div > div.card-surface.relative, /* quotes on circle activity panel */
+  body > div > div[class^="CircleDetailWorkspace"][class$="_workspace"] > div > header.base-bg-float.sticky + div > div > div > div:not(.\[\&\>\*\]\:px-4) > div.px-4:first-child /* circle page */
 ) {
     /* circle content */
     > div:nth-last-child(2):not(.relative),
@@ -36,7 +41,7 @@ body:not(:has(> div.fixed:not(.pointer-events-none))) {
                 max-width: calc(100% + 0.625rem);
                 width: calc(100% + 0.625rem);
             }
-            > div:not(.ui-user-text):not(.border):not(:has(> a)) {
+            > div:not(.ui-user-text):not(:has(> div.border)):not(:has(> a)) {
                 margin-left: -0.625rem;
                 margin-right: 0;
                 width: unset ! important;
@@ -51,7 +56,7 @@ body:not(:has(> div.fixed:not(.pointer-events-none))) {
                 }
                 > div.relative {
                     display: inline-block;
-                    > div:not(.flex) > div:has(img) {
+                    > div:not(.flex) > div:has(img, video) {
                         width: calc(100% + 1rem) ! important;
                         max-width: calc(100% + 1rem);
                         max-height: 32rem;
@@ -59,6 +64,10 @@ body:not(:has(> div.fixed:not(.pointer-events-none))) {
                         margin-bottom: -0.5rem;
                         border-top-left-radius: 0;
                         border-top-right-radius: 0;
+                        > div {
+                            border-top-left-radius: 0;
+                            border-top-right-radius: 0;
+                        }
                         /*width: 100%;
                         height: 100%;
                         > div:first-child.absolute {
@@ -80,13 +89,14 @@ body:not(:has(> div.fixed:not(.pointer-events-none))) {
             > div.ui-user-text {
                 overflow-wrap: anywhere;
             }
-            > div.ui-user-text > span > :where(iframe, div) {
+            > div:not(.ui-user-text):not(.border):not(:has(> a)),
+            > div.ui-user-text > :where(iframe, div) {
                 width: calc(100% + 0.625rem);
                 margin-top: 0.5rem;
                 margin-left: -0.625rem;
                 margin-right: 0;
             }
-            > div.border {
+            > div > div.border:not(.quoted-circle) {
                 font-size: 15px;
                 overflow: hidden;
 
@@ -110,15 +120,16 @@ body:not(:has(> div.fixed:not(.pointer-events-none))) {
                         padding-right: 0.25rem;
                     }
                     
-                    > div.grid {
-                        width: calc(100% + 4.375rem);
+                    > div.grid, > div.group {
+                        width: calc(100% + 2.75rem) ! important; /*calc(100% + 4.375rem);*/
                         max-height: 16rem;
+                        max-width: unset;
                         gap: 0;
                         margin-left: -2.25rem ! important;
                         margin-right: -2.125rem ! important;
 
                         @media (max-width: 768px) {
-                            width: calc(100% + 2.25rem);
+                            width: calc(100% + 2.25rem) ! important;
                             margin-left: -1.5rem ! important;
                             margin-right: -0.75rem ! important;
                         }
@@ -130,22 +141,29 @@ body:not(:has(> div.fixed:not(.pointer-events-none))) {
                         border-top-width: 1px;
                         border-color: inherit;
 
-                        .rounded-2xl {
+                        /*.rounded-2xl {
                             border-radius: 0;
-                        }
-                        > div {
-                            border-color: inherit;
-                            border-radius: 0;
-                        }
-                        > div img {
+                        }*/
+                    }
+                    > div.grid > div.group, > div.group {
+                        border-color: inherit;
+                        border-radius: 0;
+                        background: red;
+
+                        img {
                             --imprv-saved: 1;
                         }
-                        > div:not(:first-child):not(:nth-child(2):nth-last-child(3)) {
+                        img + span.block {
+                            border-radius: 0 ! important;
+                        }
+                    }
+                    > div.grid > div.group {
+                        &:not(:first-child):not(:nth-child(3):nth-last-child(2)) {
                             border-left-style: solid;
                             border-left-width: 1px;
                         }
 
-                        > div:not(:first-child):not(:nth-child(2):last-child):not(:nth-child(2):nth-last-child(2)) {
+                        &:not(:first-child):not(:nth-child(2)) {
                             border-top-style: solid;
                             border-top-width: 1px;
                         }
@@ -175,15 +193,16 @@ body:not(:has(> div.fixed:not(.pointer-events-none))) {
             }
             @media (max-width: 768px) {
                 > div:not(.ui-user-text):has(> a), > div.border, > video {
-                    margin-left: -1.5rem;
-                    margin-right: -0.875rem;
-                    max-width: calc(100% + 2.375rem);
+                    margin-left: -1.5rem ! important;
+                    margin-right: -0.875rem ! important;
+                    max-width: calc(100% + 2.375rem) ! important;
                     width: calc(100% + 2.375rem) ! important;
                 }
                 > div:not(.ui-user-text):not(.border):not(:has(> a)),
-                > div.ui-user-text > span > :where(iframe, div) {
-                    margin-left: -1.5rem;
-                    margin-right: -0.875rem;
+                > div.ui-user-text > :where(iframe, div) {
+                    /* url embedded, or iframe */
+                    margin-left: -1.5rem ! important;
+                    margin-right: -0.875rem ! important;
                     width: calc(100% + 2.375rem) ! important;
                 }
             }
@@ -215,9 +234,9 @@ body > div > nav > button + div{
     overflow-y: hidden;
 }
 
-header.sticky.left-0 > div:first-child > div {
+/*header.sticky.left-0 > div:first-child > div {
     margin-left: calc(50% - 50vw);
-}
+}*/
 
 
 /* media page */
@@ -296,6 +315,10 @@ div:where(:has(> div:first-child), :has(> div:first-child + div > button)):has(>
             background-color: #ffffff2f;
             padding: 0.75rem;
             border-radius: 0.75rem;
+
+            > p > a {
+                mix-blend-mode: screen;
+            }
         }
     }
 }
@@ -346,7 +369,7 @@ div.min-h-screen.border-x {
     padding-top: 1rem;
 }
 
-@media (min-width: 38.5rem) {
+@media (min-width: 38.5rem) { /* field page */
     div:where(:has(> div:first-child), :has(> div:first-child + div > button)):has(> div + header + main:last-child) > div:first-child {
         > div {
             position: relative;
@@ -396,12 +419,20 @@ main.grid > div.overflow-hidden:has(> header:first-child + div:last-child > ul:f
 
 /* QR button */
 
-div:where(:has(> div:first-child), :has(> div:first-child + div > button)):has(> div + header + main:last-child) > div:first-child > div > div.flex.gap-2 > button:has(> img) {
+/*div:where(:has(> div:first-child), :has(> div:first-child + div > button)):has(> div + header + main:last-child) > div:first-child > div > div.flex.gap-2 > button:has(> img) {
     padding-left: 0.5rem;
     padding-right: 0.5rem;
-    > img {
+    > span > img {
         width: 1.25rem;
         height: 1.25rem;
+    }
+}*/
+
+.qrcode-popup {
+    > span > img:not(.hidden) {
+        margin: auto;
+        border-radius: 0.5rem;
+        opacity: unset ! important;
     }
 }
 
@@ -417,17 +448,17 @@ div:where(:has(> div:first-child), :has(> div:first-child + div > button)):has(>
             margin-right: calc(-100% - 1rem) ! important;
         }
 
-        > img:not(.hidden) {
-            margin: auto;
-            margin-top: 1rem;
+        > h3 {
+            margin-bottom: 1rem;
         }
+
         > p {
             margin-top: 0.5rem;
             margin-bottom: 1rem;
         }
         > div:has(+ button) {
             position: absolute ! important;
-            top: 4.25rem;
+            top: 5rem;
             right: 1.5rem;
             width: calc(50% - 2rem) ! important;
             max-height: calc(100% - 1lh - 7.75rem);
@@ -471,6 +502,14 @@ div:where(:has(> div:first-child), :has(> div:first-child + div > button)):has(>
 
 .quoted-circle > div > div:nth-child(2) {
     padding-left: 1.75rem ! important;
+
+    > div.ui-user-text {
+        /* from fiicen's .line-clamp-5 */
+        -webkit-line-clamp: 5;
+        -webkit-box-orient: vertical;
+        display: -webkit-box;
+        overflow: hidden;
+    }
 }
 
 @media (max-width: 768px) {
