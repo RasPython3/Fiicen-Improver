@@ -1769,39 +1769,59 @@ function modifySettings() {
             {name: "datasaver", text: "データセーバー", disabled: true},
             {name: "asyncNotification", text: "デバイス通知"},
             {name: "defaultHome", text: "デフォルトホーム", disabled: true},
-            {name: "debug", text: "デバッグモード"}
+            {name: "debug", text: "デバッグモード"},
+            {url: "/settings/language-and-display/visual", text: "見た目の設定"},
+            {url: "/settings/privacy-and-security/what-you-see#fiicen-improver-settings--muted-words", text: "ワードミュート"}
         ]) {
             settingBody.append(
                 document.createElement("section")
             );
 
-            settingBody.lastChild.append(
-                document.createElement("label"),
-                document.createElement(item.name != "defaultHome" ? "input" : "select")
-            );
+            if (item.name != undefined) {
+                settingBody.lastChild.append(
+                    document.createElement("label"),
+                    document.createElement(item.name != "defaultHome" ? "input" : "select")
+                );
 
-            settingBody.lastChild.firstChild.innerText = item.text;
-            settingBody.lastChild.firstChild.setAttribute("for", item.name);
+                settingBody.lastChild.firstChild.innerText = item.text;
+                settingBody.lastChild.firstChild.setAttribute("for", item.name);
 
-            settingBody.lastChild.lastChild.setAttribute("name", item.name);
+                settingBody.lastChild.lastChild.setAttribute("name", item.name);
 
-            if (item.disabled) {
-                settingBody.lastChild.lastChild.disabled = true;
-            }
-
-            if (item.name != "defaultHome") {
-                settingBody.lastChild.lastChild.setAttribute("type", "checkbox");
-            } else {
-                for (let entry of [
-                    {name: "おすすめ", value: "/home"},
-                    {name: "フォロー中", value: "/home/following"},
-                ]) {
-                    settingBody.lastChild.lastChild.append(
-                        document.createElement("option")
-                    );
-                    settingBody.lastChild.lastChild.lastChild.innerText = entry.name;
-                    settingBody.lastChild.lastChild.lastChild.setAttribute("value", entry.value);
+                if (item.disabled) {
+                    settingBody.lastChild.lastChild.disabled = true;
                 }
+
+                if (item.name != "defaultHome") {
+                    settingBody.lastChild.lastChild.setAttribute("type", "checkbox");
+                } else {
+                    for (let entry of [
+                        {name: "おすすめ", value: "/home"},
+                        {name: "フォロー中", value: "/home/following"},
+                    ]) {
+                        settingBody.lastChild.lastChild.append(
+                            document.createElement("option")
+                        );
+                        settingBody.lastChild.lastChild.lastChild.innerText = entry.name;
+                        settingBody.lastChild.lastChild.lastChild.setAttribute("value", entry.value);
+                    }
+                }
+            } else if (item.url != undefined) {
+                settingBody.lastChild.append(
+                    document.createElement("a")
+                );
+
+                settingBody.lastChild.className = "base-bg-hover";
+                settingBody.lastChild.firstChild.innerText = item.text;
+                settingBody.lastChild.firstChild.href = item.url;
+
+                settingBody.lastChild.firstChild.onclick = (e)=>{
+                    if (window.navigation) {
+                        e.preventDefault();
+                        closeSettingModal();
+                        next.router.push(item.url, null);
+                    }
+                };
             }
 
             if (window.KAGI && !testers.includes(username) && item.name == "datasaver") {
