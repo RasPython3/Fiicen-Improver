@@ -117,7 +117,7 @@ const testers = [
     "note",
     "ushii",
     "non",
-    "tanasan_o38",
+    "o38",
     "878"
 ];
 
