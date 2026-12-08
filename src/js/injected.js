@@ -2488,41 +2488,43 @@ function handleEmbedAnchor(anchor) {
 var observer = new MutationObserver((records, obs)=>{
     for (let record of records) {
         for (let node of record.addedNodes) {
-            if (node.parentElement == document.body && (node.classList.contains("fixed") || node.className.startsWith("CircleDetailWorkspace"))) {
-                if (node.matches("div.fixed:has(> div.base-bg[role=\"dialog\"]:first-child:last-child")) {
-                    // node would be popup
-                    /* just try to modify QR popup */
-                    modifyQR();
-                } else if (node.matches("body > div[class^=\"CircleDetailWorkspace\"][class$=\"_layer\"]")) {
-                    // circle detail
-                    node.querySelectorAll("&> section > header.base-bg-float.sticky + div > div:not(.\\\[\\\&\\\>\\\*\\\]\\\:px-4) > div.px-4:first-child > div:not(.relative) > div:not(.flex):nth-child(2) > div.ui-user-text > a")
-                        .forEach(handleEmbedAnchor);
+            if (Element.prototype.isPrototypeOf(node)) {
+                if (node.parentElement == document.body && (node.classList.contains("fixed") || node.className.startsWith("CircleDetailWorkspace"))) {
+                    if (node.matches("div.fixed:has(> div.base-bg[role=\"dialog\"]:first-child:last-child")) {
+                        // node would be popup
+                        /* just try to modify QR popup */
+                        modifyQR();
+                    } else if (node.matches("body > div[class^=\"CircleDetailWorkspace\"][class$=\"_layer\"]")) {
+                        // circle detail
+                        node.querySelectorAll("&> section > header.base-bg-float.sticky + div > div:not(.\\\[\\\&\\\>\\\*\\\]\\\:px-4) > div.px-4:first-child > div:not(.relative) > div:not(.flex):nth-child(2) > div.ui-user-text > a")
+                            .forEach(handleEmbedAnchor);
 
-                    // highlight muted words
-                    node.querySelectorAll("&> section > header.base-bg-float.sticky + div > div:not(.\\\[\\\&\\\>\\\*\\\]\\\:px-4) > div.px-4:first-child > div:not(.relative) > div:not(.flex):nth-child(2) > div.ui-user-text")
-                        .forEach(doHighlight);
+                        // highlight muted words
+                        node.querySelectorAll("&> section > header.base-bg-float.sticky + div > div:not(.\\\[\\\&\\\>\\\*\\\]\\\:px-4) > div.px-4:first-child > div:not(.relative) > div:not(.flex):nth-child(2) > div.ui-user-text")
+                            .forEach(doHighlight);
 
-                    // handle quote button
-                    try {
-                        let circle_id = node[Object.keys(node).filter((key)=>key.startsWith("__reactProps"))[0]].children.props.children.props.children[1][1].props.id;
-                        let contentMenu = node.querySelector("&> section > header.base-bg-float.sticky + div > div:not(.\\\[\\\&\\\>\\\*\\\]\\\:px-4) > div.base-border > div.flex > div.flex:last-child > div[role=\"menu\"]");
-                        addQuoteButton(contentMenu, circleCache.get(circle_id));
-                    } catch (e) {console.error(e);}
-                } else if (node.matches("div.fixed:has(> img, div.w-full.h-full img.rounded-full)")) {
-                    // zoomed image
-                    let bigImg = node.querySelector("img");
-                    try {
-                        bigImg.srcset = (bigImg.srcset || bigImg.getAttribute("_srcset") || "").replaceAll("image?url=", "image?_&url=");
-                        bigImg.src = (bigImg.src || bigImg.getAttribute("_src") || "").replace("image?url=", "image?_&url=");
-                    } catch (e) {console.error(e);}
+                        // handle quote button
+                        try {
+                            let circle_id = node[Object.keys(node).filter((key)=>key.startsWith("__reactProps"))[0]].children.props.children.props.children[1][1].props.id;
+                            let contentMenu = node.querySelector("&> section > header.base-bg-float.sticky + div > div:not(.\\\[\\\&\\\>\\\*\\\]\\\:px-4) > div.base-border > div.flex > div.flex:last-child > div[role=\"menu\"]");
+                            addQuoteButton(contentMenu, circleCache.get(circle_id));
+                        } catch (e) {console.error(e);}
+                    } else if (node.matches("div.fixed:has(> img, div.w-full.h-full img.rounded-full)")) {
+                        // zoomed image
+                        let bigImg = node.querySelector("img");
+                        try {
+                            bigImg.srcset = (bigImg.srcset || bigImg.getAttribute("_srcset") || "").replaceAll("image?url=", "image?_&url=");
+                            bigImg.src = (bigImg.src || bigImg.getAttribute("_src") || "").replace("image?url=", "image?_&url=");
+                        } catch (e) {console.error(e);}
+                    }
+                } else if (node.matches("div.ui-user-text > a")) {
+                    handleEmbedAnchor(node);
                 }
-            } else if (node.matches("div.ui-user-text > a")) {
-                handleEmbedAnchor(node);
             }
         }
         if (record.target.matches("div.ui-user-text")) {
             for (let node of record.removedNodes) {
-                if (node.matches("button.relative.text-sm.font-semibold.text-main")) {
+                if (node.nodeName == "BUTTON" && node.matches("button.relative.text-sm.font-semibold.text-main")) {
                     // it's show more button, so check links again
                     record.target.querySelectorAll("& > a")
                         .forEach(handleEmbedAnchor);
