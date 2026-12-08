@@ -20,7 +20,7 @@ def fetch_testers():
             continue
 
         try:
-            req = urllib.request.Request(f"https://fiicen.jp/api/v2/accounts/info/{name}/", headers={"User-Agent": ""})
+            req = urllib.request.Request(f"https://fiicen.jp/api/v2/accounts/info/{name}/", headers={"User-Agent": "FiicenImproverBuilder"})
             with urllib.request.urlopen(req):
                 pass
         except urllib.error.HTTPError as e:
