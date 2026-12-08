@@ -219,6 +219,12 @@ body > div > nav.z-10 {
     z-index: 11;
 }
 
+body > div.z-40:has(> div > form input[accept*="image"]) {
+    /* to show circle flyer over circle detail */
+    z-index: 41 ! important
+}
+
+
 div:where(:has(> div:first-child), :has(> div:first-child + div > button)):has(> div + header + main:last-child) > div:first-child > header.pt-2:not(.relative) {
     margin-inline: calc(50% - 50vw);
     padding-inline: calc(50vw - 50%);
