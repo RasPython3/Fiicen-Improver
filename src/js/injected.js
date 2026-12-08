@@ -9,7 +9,7 @@ class DummyWS extends _WebSocket { /* WebSocket is replaced to undefined by rush
         socket = this;
 
         this.addEventListener("message", (event)=>{
-            console.log("websocket received", event);
+            /*console.log("websocket received", event);*/
             let data = JSON.parse(event.data);
             /*if (data.type === "notifications.snapshot" && data.data.previous == null) {
                 data.data.count += 1;
@@ -50,7 +50,7 @@ class DummyWS extends _WebSocket { /* WebSocket is replaced to undefined by rush
     }
 
     send(data) {
-        console.log("websocket sending", data);
+        /*console.log("websocket sending", data);*/
         return super.send(data);
     }
 
