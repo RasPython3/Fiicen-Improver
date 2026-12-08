@@ -1,0 +1,144 @@
+/* experimental CSS*/
+
+/* make field tabs sticky on mobile */
+
+@supports not ((container-type: scroll-state) and (scroll-marker-group: before)) {
+  /* Use IntersectionObserver instead */
+
+  body:has(header.md\:sticky + main) > .md\:flex.md\:min-h-screen {
+    --header-padding-bottom: 0px;
+  }
+
+  body:has(header.md\:sticky + main) > .md\:flex.md\:min-h-screen::before {
+    content: "";
+    display: inline-block;
+    position: fixed;
+    top: 0;
+    width: 100%;
+    height: 3rem;
+
+    padding-bottom: var(--header-padding-bottom);
+    box-sizing: content-box;
+    transition: padding-bottom 1ms;
+
+    z-index: 11;
+
+    /* from .base-bg-float */
+    background-color: hsla(0,0%,100%,.5);
+    --tw-backdrop-blur: blur(8px);
+    -webkit-backdrop-filter: var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);
+    backdrop-filter: var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)
+  }
+
+  body:has(header.md\:sticky + main):where(.dark,.dark *) > .md\:flex.md\:min-h-screen::before {
+    /* from .base-bg-float:where(.dark,.dark *) */
+    background-color: rgba(17,24,39,.5);
+  }
+
+  header.base-bg-float:not(:has(+ main)):has(+ div.relative) {
+    background-color: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  div:where(:has(> div:first-child), :has(> div:first-child + div > button)):has(> div + header + main:last-child) > div:first-child + header.md\:sticky:has(+ main) {
+    --intersection-margin: 3rem;
+    
+    position: sticky ! important;
+    top: calc(3rem - var(--intersection-margin)) ! important;
+    border-top: solid var(--intersection-margin) transparent;
+    margin-top: calc(-1 * var(--intersection-margin));
+    z-index: 11;
+  }
+}
+
+
+@supports (container-type: scroll-state) and (scroll-marker-group: before) {
+  body > .md\:flex.md\:min-h-screen {
+    max-height: 100vh;
+    height: 100vh;
+    overflow-y: scroll;
+    scroll-marker-group: before;
+  }
+
+  body:has(header.md\:sticky + main) > .md\:flex.md\:min-h-screen::scroll-marker-group {
+    display: inline-flex;
+    position: absolute;
+    width: 100%;
+    height: 0px;
+    overflow-y: hidden;
+    transition: height 1ms;
+
+    z-index: 11;
+
+    /* from .base-bg-float */
+    background-color: hsla(0,0%,100%,.5);
+    --tw-backdrop-blur: blur(8px);
+    -webkit-backdrop-filter: var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);
+    backdrop-filter: var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)
+  }
+
+  body:has(header.md\:sticky + main):where(.dark,.dark *) > .md\:flex.md\:min-h-screen::scroll-marker-group {
+    /* from .base-bg-float:where(.dark,.dark *) */
+    background-color: rgba(17,24,39,.5);
+  }
+
+  header.base-bg-float:not(:has(+ main)):has(+ div.relative) {
+    background-color: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  div:where(:has(> div:first-child), :has(> div:first-child + div > button)):has(> div + header + main:last-child) > div:first-child + header.md\:sticky:has(+ main)::scroll-marker {
+    content: "";
+    display: inline-block;
+    height: 0px;
+    padding-top: 3rem;
+    transition: height 10ms;
+    animation: 0.1s linear infinite padding-anim;
+  }
+
+  @keyframes padding-anim {
+    from {
+      padding-top: 3rem;
+    }
+    98% {
+      padding-top: 3rem;
+    }
+    99% {
+      padding-top: calc(3rem - 0.1px);
+    }
+    to {
+      padding-top: 3rem;
+    }
+  }
+
+  @media not (min-width: 768px) {
+    body:has(header.md\:sticky + main) > .md\:flex.md\:min-h-screen::scroll-marker-group {
+      height: max-content;
+      min-height: 3rem;
+      max-height: unset;
+    }
+
+    div:where(:has(> div:first-child), :has(> div:first-child + div > button)):has(> div + header + main:last-child) > div:first-child + header.md\:sticky:has(+ main) {
+      position: sticky ! important;
+      top: 3rem ! important;
+      container-type: scroll-state;
+      container-name: field-tabs;
+      z-index: 11;
+    }
+
+    div:where(:has(> div:first-child), :has(> div:first-child + div > button)):has(> div + header + main:last-child) > div:first-child + header.md\:sticky:has(+ main)::scroll-marker {
+      width: 100%;
+      height: 0px;
+    }
+
+    @scope (div:where(:has(> div:first-child), :has(> div:first-child + div > button)):has(> div + header + main:last-child) > div:first-child + header.md\:sticky:has(+ main)) {
+      @container field-tabs scroll-state(stuck: top) {
+        :scope::scroll-marker {
+          height: calc(1lh + 1.25rem) ! important;
+        }
+      }
+    }
+  }
+}

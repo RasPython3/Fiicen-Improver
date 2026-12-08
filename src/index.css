@@ -216,7 +216,7 @@ body:not(:has(> div.fixed:not(.pointer-events-none))) {
 
 
 body > div > nav.z-10 {
-    z-index: 11;
+    z-index: 12;
 }
 
 body > div.z-40:has(> div > form input[accept*="image"]) {
