@@ -3,8 +3,6 @@ on:
   release:
     types:
       - released
-      - published
-      - edited
 jobs:
   release:
     runs-on: ubuntu-latest
