@@ -104,21 +104,7 @@ const badgeURLs = {
 const developer_account = "RasPython3";
 
 const testers = [
-    "nyannyan110011",
-    "shiroko_bridge",
-    "momizimoti",
-    "Ponzu",
-    "shirotarou",
-    "anitoradance0210",
-    "001",
-    "Kawashiro",
-    "yosiiiiii",
-    "yuu_8313",
-    "note",
-    "ushii",
-    "non",
-    "o38",
-    "878"
+    /* TESTERS */
 ];
 
 var defaultHome = "/home";

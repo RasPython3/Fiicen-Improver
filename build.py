@@ -5,8 +5,33 @@ import shutil
 import zipfile
 import json
 import re
+import urllib
+import urllib.request
 
 about_html = ""
+testers = []
+
+def fetch_testers():
+    with open("./testers.txt", mode="r", encoding="utf-8") as f:
+        tester_names = f.read().split("\n")
+
+    for name in tester_names:
+        if len(name) == 0:
+            continue
+
+        try:
+            req = urllib.request.Request(f"https://fiicen.jp/api/v2/accounts/info/{name}/", headers={"User-Agent": ""})
+            with urllib.request.urlopen(req):
+                pass
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                raise RuntimeError(f"tester not found: {name}")
+            else:
+                raise RuntimeError(f"got {e.code} when checking tester '{name}':\n" + e.fp.read().decode("utf-8"))
+
+    print(f"found {len(tester_names)} testers")
+
+    return tester_names
 
 def zip_files(directory, output):
     files = glob.glob("**", root_dir=directory, recursive=True)
@@ -15,14 +40,21 @@ def zip_files(directory, output):
         for file in files:
             if file not in dirs and file + os.sep not in dirs:
                 zf.write(f"{directory}/{file}", arcname=file.replace(os.sep, "/"))
-        
 
-def build_chromium():
-    shutil.copy("LICENSE", "build/chromium/Fiicen-Improver/LICENSE")
-
-    with open("build/chromium/Fiicen-Improver/about.html", mode="w", encoding="utf-8") as f:
+def build_common(basedir):
+    shutil.copy("LICENSE", f"{basedir}/LICENSE")
+    
+    with open(f"{basedir}/about.html", mode="w", encoding="utf-8") as f:
         f.write(about_html)
 
+    with open(f"{basedir}/js/injected.js", mode="r+", encoding="utf-8") as f:
+        js = f.read()
+        f.seek(0)
+        f.write(js.replace("/* TESTERS */", ",".join(f"\"{name}\"" for name in testers)))
+
+def build_chromium():
+    build_common("build/chromium/Fiicen-Improver")
+    
     manifest = ""
     with open("build/chromium/Fiicen-Improver/manifest.json", mode="r", encoding="utf-8") as f:
         manifest = json.load(f)
@@ -34,10 +66,7 @@ def build_chromium():
         manifest = json.dump(manifest, f)
 
 def build_firefox():
-    shutil.copy("LICENSE", "build/firefox/LICENSE")
-
-    with open("build/firefox/about.html", mode="w", encoding="utf-8") as f:
-        f.write(about_html)
+    build_common("build/firefox")
 
     manifest = ""
     with open("build/firefox/manifest.json", mode="r", encoding="utf-8") as f:
@@ -58,10 +87,7 @@ def build_firefox():
         manifest = json.dump(manifest, f)
 
 def build_orion():
-    shutil.copy("LICENSE", "build/orion/LICENSE")
-
-    with open("build/orion/about.html", mode="w", encoding="utf-8") as f:
-        f.write(about_html)
+    build_common("build/orion")
 
     manifest = ""
     with open("build/orion/manifest.json", mode="r", encoding="utf-8") as f:
@@ -106,10 +132,6 @@ def build_about():
     with open("src/manifest.json", encoding="utf-8", mode="r") as f:
         version = json.load(f)["version"]
 
-    with open("src/js/injected.js", encoding="utf-8", mode="r") as f:
-        testers = re.split(r"[ \",\r\n]+",
-            re.search(r" testers\s*=\s*\[((?:\s|\S)+?)\]", f.read())[1])[1:-1]
-
     with open("src/about.html", encoding="utf-8", mode="r") as f:
         about_html = f.read()
 
@@ -132,6 +154,7 @@ def build():
     with open("src/manifest.json", mode="r", encoding="utf-8") as f:
         version = json.load(f)["version"]
 
+    testers.extend(fetch_testers())
     build_about()
 
     os.makedirs("build/chromium")
