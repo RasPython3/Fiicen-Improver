@@ -15,7 +15,7 @@
     position: fixed;
     top: 0;
     width: 100%;
-    height: 3rem;
+    height: 0px;
 
     padding-bottom: var(--header-padding-bottom);
     box-sizing: content-box;
@@ -41,14 +41,22 @@
     backdrop-filter: none;
   }
 
-  div:where(:has(> div:first-child), :has(> div:first-child + div > button)):has(> div + header + main:last-child) > div:where(:first-child, div:first-child + div) + header.md\:sticky:has(+ main) {
-    --intersection-margin: 3rem;
-    
-    position: sticky ! important;
-    top: calc(3rem - var(--intersection-margin)) ! important;
-    border-top: solid var(--intersection-margin) transparent;
-    margin-top: calc(-1 * var(--intersection-margin));
-    z-index: 11;
+  @media not (min-width: 768px) {
+    body:has(header.md\:sticky + main) > .md\:flex.md\:min-h-screen::before {
+      height: max-content;
+      min-height: 3rem;
+      max-height: unset;
+    }
+
+    div:where(:has(> div:first-child), :has(> div:first-child + div > button)):has(> div + header + main:last-child) > div:where(:first-child, div:first-child + div) + header.md\:sticky:has(+ main) {
+      --intersection-margin: 3rem;
+      
+      position: sticky ! important;
+      top: calc(3rem - var(--intersection-margin)) ! important;
+      border-top: solid var(--intersection-margin) transparent;
+      margin-top: calc(-1 * var(--intersection-margin));
+      z-index: 11;
+    }
   }
 }
 

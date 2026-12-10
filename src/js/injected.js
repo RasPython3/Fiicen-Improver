@@ -813,7 +813,7 @@ async function onLoaded() { // first load or nextjs's router
         // Call IntersectionObserver.observe
         if (headerObs) {
             headerObs.disconnect();
-            let tabsHeader = document.querySelector("div:where(:has(> div:first-child), :has(> div:first-child + div > button)):has(> div + header + main:last-child) > div:first-child + header.md\\:sticky:has(+ main)");
+            let tabsHeader = document.querySelector("div:where(:has(> div:first-child), :has(> div:first-child + div > button)):has(> div + header + main:last-child) > div:where(:first-child, div:first-child + div) + header.md\\:sticky:has(+ main)");
             if (tabsHeader) {
                 headerObs.observe(tabsHeader);
             }
