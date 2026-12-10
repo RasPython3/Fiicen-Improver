@@ -630,6 +630,10 @@ main.grid > div.overflow-hidden:has(> header:first-child + div:last-child > ul:f
     box-sizing: border-box;
 }
 
+._fiicen_improver_settings section :disabled {
+    cursor: not-allowed;
+}
+
 ._fiicen_improver_settings section + section {
     margin-top: 0.5rem;
 }

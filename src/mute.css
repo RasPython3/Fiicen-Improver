@@ -1,4 +1,6 @@
 div.__muted.relative {
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
 }
 
 div.__muted.relative > div:not(.base-border) {
