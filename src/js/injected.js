@@ -1086,12 +1086,14 @@ async function modifyFieldLayout(data) {
 function addQuoteButton(parent, data) {
     if (parent && data && parent.querySelector("& > button.quote") == undefined) {
         let shareBtn = document.createElement("button");
-        shareBtn.className = "quote base-bg-hover flex w-full gap-3 px-3 py-2 rounded-xl";
+        shareBtn.setAttribute("role", "menuitem");
+        shareBtn.setAttribute("tabindex", "-1");
+        shareBtn.className = "quote flex items-center w-full min-h-10 gap-3 px-3 py-2 rounded-xl text-sm font-medium transition-colors focus-visible:outline-none disabled:opacity-50 aria-disabled:opacity-50 hover:bg-black/5 focus-visible:bg-black/5 dark:hover:bg-white/10 dark:focus-visible:bg-white/10";
         shareBtn.append(document.createElement("img"));
         assets["quote"].then((url)=>{
             shareBtn.firstChild.src = url;
         });
-        shareBtn.firstChild.className = "size-5";
+        shareBtn.firstChild.className = "size-5 dark:invert";
         shareBtn.firstChild.style.color = "transparent";
         shareBtn.append(document.createElement("p"));
         shareBtn.lastChild.innerText = "サークルを疑似引用";
